@@ -1,184 +1,184 @@
-# FreeCAD 基础概念
+# FreeCAD Basic Concepts
 
-> 来源：FreeCAD 官方手册 (yorikvanhavre/FreeCAD-manual)
+> Source: FreeCAD Official Manual (yorikvanhavre/FreeCAD-manual)
 
-## 什么是 FreeCAD
+## What Is FreeCAD
 
-FreeCAD 是一款开源的**参数化 3D 建模**应用程序，主要用于设计现实世界的物体。
+FreeCAD is an open-source **parametric 3D modeling** application, primarily used for designing real-world objects.
 
-- **跨平台**：Windows / macOS / Linux 行为完全一致
-- **开源免费**：基于 LGPL 协议，代码可修改和分发
-- **基于 OpenCascade**：工业级几何内核，支持精确 B-rep 建模
-- **深度 Python 集成**：几乎所有功能都可通过 Python 访问和控制
+- **Cross-platform**: Identical behavior on Windows / macOS / Linux
+- **Open source and free**: Under the LGPL license; code can be modified and distributed
+- **Based on OpenCascade**: Industrial-grade geometry kernel, supporting precise B-rep modeling
+- **Deep Python integration**: Almost all functionality is accessible and controllable through Python
 
-**官方网站**：https://freecad.org  
-**官方 Wiki**：https://wiki.freecad.org  
-**功能列表**：https://wiki.freecad.org/Feature_list
+**Official website**: https://freecad.org  
+**Official Wiki**: https://wiki.freecad.org  
+**Feature list**: https://wiki.freecad.org/Feature_list
 
 ---
 
-## 参数化建模核心概念
+## Core Concepts of Parametric Modeling
 
-### 参数化对象
+### Parametric Objects
 
-FreeCAD 采用参数化建模方式：**几何形状由参数（属性）驱动**，而非自由雕刻。
+FreeCAD uses a parametric modeling approach: **geometry is driven by parameters (properties)**, rather than free-form sculpting.
 
-- 例如：圆柱体由 `半径` 和 `高度` 两个参数定义
-- 参数可随时修改，模型自动重新计算
-- 对象之间可以相互依赖，形成操作链
+- For example: a cylinder is defined by two parameters, `Radius` and `Height`
+- Parameters can be modified at any time, and the model recalculates automatically
+- Objects can depend on each other, forming an operation chain
 
-**操作链示例**：
+**Operation chain example**:
 ```
-2D 草图 → Pad（拉伸）→ Sketch001（新草图）→ Pocket（切割）→ 最终实体
+2D sketch → Pad (extrude) → Sketch001 (new sketch) → Pocket (cut) → final solid
 ```
-每一步都可以回溯修改，整个链条会自动重新计算。
+Each step can be revisited and modified, and the entire chain recalculates automatically.
 
-### 属性（Properties）
+### Properties
 
-所有 FreeCAD 对象都有属性，分为两类：
+All FreeCAD objects have properties, divided into two categories:
 
-| 类型 | 位置 | 说明 |
+| Type | Location | Description |
 |------|------|------|
-| **数据属性（Data）** | 属性面板 > 数据标签 | 影响几何形状，如尺寸、位置 |
-| **视图属性（View）** | 属性面板 > 视图标签 | 影响显示，如颜色、透明度 |
+| **Data properties (Data)** | Property panel > Data tab | Affect geometry, such as dimensions and position |
+| **View properties (View)** | Property panel > View tab | Affect display, such as color and transparency |
 
-常见属性类型：
-- `App::PropertyFloat` — 浮点数
-- `App::PropertyInteger` — 整数
-- `App::PropertyLength` — 长度（带单位）
-- `App::PropertyString` — 文本
-- `App::PropertyVector` — 三维向量
-- `App::PropertyLink` — 引用另一个对象
-- `App::PropertyBool` — 布尔值
+Common property types:
+- `App::PropertyFloat` — floating-point number
+- `App::PropertyInteger` — integer
+- `App::PropertyLength` — length (with units)
+- `App::PropertyString` — text
+- `App::PropertyVector` — 3D vector
+- `App::PropertyLink` — reference to another object
+- `App::PropertyBool` — boolean value
 
-### 重新计算（Recompute）
+### Recompute
 
-- 修改参数后**不会自动重算**，需手动触发
-- 快捷键：`Ctrl+R`
-- 菜单：`Edit → Refresh`（或 `Edit → Recompute`）
-- Python：`doc.recompute()`
-- 需要重算的对象，树视图中显示**蓝色图标**
+- After modifying parameters, **no automatic recompute occurs**; it must be triggered manually
+- Shortcut: `Ctrl+R`
+- Menu: `Edit → Refresh` (or `Edit → Recompute`)
+- Python: `doc.recompute()`
+- Objects that need recomputing show a **blue icon** in the tree view
 
-### 循环依赖禁止规则
+### Rule Prohibiting Circular Dependencies
 
-依赖链必须单向流动，**禁止循环依赖**（A 依赖 B，B 又依赖 A）。
+The dependency chain must flow in one direction; **circular dependencies are prohibited** (A depends on B, and B depends on A).
 
-检查方法：菜单 `Tools → Dependency Graph`
+How to check: menu `Tools → Dependency Graph`
 
 ---
 
-## FreeCAD 界面结构
+## FreeCAD Interface Structure
 
-FreeCAD 使用 **Qt 框架**构建界面，主要组成：
+FreeCAD builds its interface using the **Qt framework**. Main components:
 
-| 区域 | 功能 |
+| Area | Function |
 |------|------|
-| **3D 视图** | 中央主窗口，显示和操作三维模型 |
-| **模型树（Model Tree）** | 左侧，显示文档内所有对象的层级结构 |
-| **属性面板** | 左侧下方，显示选中对象的属性 |
-| **任务面板（Tasks）** | 执行工具时出现，输入参数 |
-| **Python 控制台** | `视图 → 面板 → Python 控制台`，实时执行脚本 |
-| **报告视图** | `视图 → 面板 → 报告视图`，显示日志/错误 |
-| **工作台选择器** | 顶部工具栏，切换不同工作台 |
+| **3D view** | Central main window, displays and manipulates the 3D model |
+| **Model Tree** | On the left, shows the hierarchy of all objects in the document |
+| **Property panel** | Lower left, shows the properties of the selected object |
+| **Tasks panel** | Appears when executing a tool, for entering parameters |
+| **Python console** | `View → Panels → Python console`, executes scripts in real time |
+| **Report view** | `View → Panels → Report view`, shows logs/errors |
+| **Workbench selector** | Top toolbar, switches between workbenches |
 
-### 工作台（Workbench）核心概念
+### Core Concept of Workbenches
 
-- **工作台** = 针对特定任务的工具集合
-- 不同工作台对应不同的工具栏图标
-- 工作台切换不影响已有的文档对象
-- 可通过 `工具 → 自定义` 修改键盘快捷键和工具栏布局
+- A **workbench** = a set of tools for a specific task
+- Different workbenches correspond to different toolbar icons
+- Switching workbenches does not affect existing document objects
+- Keyboard shortcuts and toolbar layout can be modified via `Tools → Customize`
 
 ---
 
-## FreeCAD 文档结构
+## FreeCAD Document Structure
 
-每个 FreeCAD 文件（`.FCStd`）包含：
-- **文档对象**：所有建模对象（零件、草图、约束等）
-- **历史记录**：参数化操作链
-- **视图设置**：摄像机位置、显示样式等
+Each FreeCAD file (`.FCStd`) contains:
+- **Document objects**: all modeling objects (parts, sketches, constraints, etc.)
+- **History**: the parametric operation chain
+- **View settings**: camera position, display style, etc.
 
-### Python 文档操作
+### Python Document Operations
 
 ```python
-# 获取当前活动文档
+# Get the current active document
 doc = FreeCAD.ActiveDocument
 
-# 新建文档
+# Create a new document
 doc = FreeCAD.newDocument("DocumentName")
 
-# 打开文件
+# Open a file
 FreeCAD.open("/path/to/file.FCStd")
 
-# 保存
+# Save
 doc.save()
 doc.saveAs("/path/to/new_file.FCStd")
 
-# 列出文档中所有对象
+# List all objects in the document
 print(doc.Objects)
 
-# 通过名称获取对象
+# Get an object by name
 obj = doc.getObject("MyObject")
-# 或
+# or
 obj = doc.MyObject
 
-# 通过标签获取对象
+# Get an object by label
 obj = doc.getObjectsByLabel("My Label")[0]
 ```
 
 ---
 
-## 基础几何概念
+## Basic Geometry Concepts
 
-### 向量（Vector）
+### Vector
 
 ```python
-# 创建向量
+# Create a vector
 v = FreeCAD.Vector(x, y, z)
 v = FreeCAD.Vector(2, 0, 0)
 
-# 向量运算
+# Vector operations
 v1 = FreeCAD.Vector(1, 0, 0)
 v2 = FreeCAD.Vector(0, 1, 0)
-v3 = v1.add(v2)        # 向量加法 → Vector(1,1,0)
-v4 = v1.sub(v2)        # 向量减法
-length = v1.Length     # 向量长度
-v_norm = v1.normalize() # 单位向量
+v3 = v1.add(v2)        # Vector addition → Vector(1,1,0)
+v4 = v1.sub(v2)        # Vector subtraction
+length = v1.Length     # Vector length
+v_norm = v1.normalize() # Unit vector
 
-# 点积和叉积
+# Dot product and cross product
 dot = v1.dot(v2)
 cross = v1.cross(v2)
 ```
 
-### 位置（Placement）
+### Placement
 
-Placement 决定对象在 3D 空间中的**位置**和**方向**：
+Placement determines an object's **position** and **orientation** in 3D space:
 
 ```python
-# 查看对象位置
+# View an object's placement
 print(obj.Placement)
-print(obj.Placement.Base)      # 位置向量 (x, y, z)
-print(obj.Placement.Rotation)  # 旋转（四元数）
+print(obj.Placement.Base)      # Position vector (x, y, z)
+print(obj.Placement.Rotation)  # Rotation (quaternion)
 
-# 移动对象
+# Move an object
 obj.Placement.Base = FreeCAD.Vector(10, 20, 0)
 
-# 创建新 Placement
+# Create a new Placement
 import FreeCAD
 pl = FreeCAD.Placement()
 pl.Base = FreeCAD.Vector(5, 5, 0)
-pl.Rotation = FreeCAD.Rotation(FreeCAD.Vector(0,0,1), 45)  # 绕Z轴旋转45度
+pl.Rotation = FreeCAD.Rotation(FreeCAD.Vector(0,0,1), 45)  # Rotate 45 degrees around the Z axis
 obj.Placement = pl
 
-# 重算以更新视图
+# Recompute to update the view
 doc.recompute()
 ```
 
 ---
 
-## 扩展阅读
+## Further Reading
 
-- 参数化对象详解：https://wiki.freecad.org/Object_API
-- 属性编辑器：https://wiki.freecad.org/Property_editor
-- Placement 详解：https://wiki.freecad.org/Placement
-- 依赖图工具：https://wiki.freecad.org/Std_DependencyGraph
-- Python 入门：https://wiki.freecad.org/Introduction_to_Python
+- Parametric objects in detail: https://wiki.freecad.org/Object_API
+- Property editor: https://wiki.freecad.org/Property_editor
+- Placement in detail: https://wiki.freecad.org/Placement
+- Dependency graph tool: https://wiki.freecad.org/Std_DependencyGraph
+- Introduction to Python: https://wiki.freecad.org/Introduction_to_Python

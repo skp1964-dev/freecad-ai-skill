@@ -1,132 +1,132 @@
-# Part 模块：几何创建与操作
+# Part Module: Geometry Creation and Manipulation
 
-> 来源：FreeCAD 官方手册 python_scripting/creating_and_manipulating_geometry.md
+> Source: FreeCAD official manual python_scripting/creating_and_manipulating_geometry.md
 
-## Part 模块概述
+## Part Module Overview
 
-Part 模块提供对 **OpenCascade（OCC）** 几何内核的 Python 访问接口，实现精确的 B-rep（边界表示）建模。
+The Part module provides a Python access interface to the **OpenCascade (OCC)** geometry kernel, enabling precise B-rep (boundary representation) modeling.
 
-**核心概念**：
-- `TopoShape` — 所有几何形状的基类
-- `Part::Feature` — 承载 Shape 的文档对象
-- 几何体可以独立存在（Shape），也可以绑定到文档对象（doc object）
-
----
-
-## 几何层次结构
-
-```
-Vertex（顶点）
-   ↓ 组成
-Edge（边）← 可由直线/圆弧/曲线定义
-   ↓ 组成
-Wire（线框）← 边的有序集合，首尾相连
-   ↓ 组成
-Face（面）← 封闭线框围成的面
-   ↓ 组成
-Shell（壳体）← 多个面拼合（可不封闭）
-   ↓ 组成
-Solid（实体）← 封闭的壳体
-   ↓ 组成
-Compound（复合体）← 多个形状的集合
-```
+**Core concepts**:
+- `TopoShape` — the base class for all geometric shapes
+- `Part::Feature` — the document object that carries a Shape
+- Geometry can exist independently (Shape) or be bound to a document object (doc object)
 
 ---
 
-## 基础形状创建
+## Geometry Hierarchy
+
+```
+Vertex
+   ↓ composes
+Edge ← can be defined by a line/arc/curve
+   ↓ composes
+Wire ← an ordered collection of edges, connected end to end
+   ↓ composes
+Face ← a face enclosed by a closed wire
+   ↓ composes
+Shell ← multiple faces joined together (may be open)
+   ↓ composes
+Solid ← a closed shell
+   ↓ composes
+Compound ← a collection of multiple shapes
+```
+
+---
+
+## Basic Shape Creation
 
 ```python
 import Part, FreeCAD
 
-# === 基础几何体 ===
+# === Basic geometric bodies ===
 
-# 立方体
+# Cube
 box = Part.makeBox(length, width, height)
 box = Part.makeBox(3, 5, 7)
 
-# 圆柱体
+# Cylinder
 cyl = Part.makeCylinder(radius, height)
 cyl = Part.makeCylinder(5, 20)
-# 带方向
+# With direction
 cyl = Part.makeCylinder(5, 20, FreeCAD.Vector(0,0,0), FreeCAD.Vector(0,0,1), 360)
 
-# 球体
+# Sphere
 sphere = Part.makeSphere(radius)
 sphere = Part.makeSphere(10)
 
-# 圆锥体
+# Cone
 cone = Part.makeCone(radius1, radius2, height)
 cone = Part.makeCone(5, 2, 10)
 
-# 圆环体
+# Torus
 torus = Part.makeTorus(radius1, radius2)
 torus = Part.makeTorus(10, 2)
 
-# 直线（Edge）
+# Line (Edge)
 edge = Part.makeLine(FreeCAD.Vector(0,0,0), FreeCAD.Vector(10,0,0))
 
-# 圆弧（需要3个点：起点、中点、终点）
+# Arc (requires 3 points: start, midpoint, end)
 arc = Part.Arc(
-    FreeCAD.Vector(0, 10, 0),    # 起点
-    FreeCAD.Vector(-10, 0, 0),   # 中间点
-    FreeCAD.Vector(0, -10, 0)    # 终点
+    FreeCAD.Vector(0, 10, 0),    # start point
+    FreeCAD.Vector(-10, 0, 0),   # midpoint
+    FreeCAD.Vector(0, -10, 0)    # end point
 )
 arc_edge = Part.Edge(arc)
 
-# 圆（完整圆）
+# Circle (full circle)
 circle = Part.makeCircle(radius=10)
 circle = Part.makeCircle(10, FreeCAD.Vector(0,0,0), FreeCAD.Vector(0,0,1))
 
-# 面（平面）
+# Face (planar)
 face = Part.makePlane(length=10, width=10)
 ```
 
 ---
 
-## 从零构建自定义形状
+## Building Custom Shapes from Scratch
 
-### 示例：带圆弧两端的拉伸实体
+### Example: Extruded solid with arc ends
 
 ```python
 import Part, FreeCAD
 
-# 定义角点
+# Define corner points
 V1 = FreeCAD.Vector(0, 10, 0)
 V2 = FreeCAD.Vector(30, 10, 0)
 V3 = FreeCAD.Vector(30, -10, 0)
 V4 = FreeCAD.Vector(0, -10, 0)
 
-# 创建几何元素
-L1 = Part.LineSegment(V1, V2)   # 上边
-L2 = Part.LineSegment(V4, V3)   # 下边
+# Create geometric elements
+L1 = Part.LineSegment(V1, V2)   # top edge
+L2 = Part.LineSegment(V4, V3)   # bottom edge
 
-# 圆弧（左端）
-VC1 = FreeCAD.Vector(-10, 0, 0)  # 圆弧中点
+# Arc (left end)
+VC1 = FreeCAD.Vector(-10, 0, 0)  # arc midpoint
 C1 = Part.Arc(V1, VC1, V4)
 
-# 圆弧（右端）
+# Arc (right end)
 VC2 = FreeCAD.Vector(40, 0, 0)
 C2 = Part.Arc(V2, VC2, V3)
 
-# 几何 → 边
+# Geometry → edges
 E1 = Part.Edge(L1)
 E2 = Part.Edge(L2)
 E3 = Part.Edge(C1)
 E4 = Part.Edge(C2)
 
-# 边 → 线框（注意顺序，确保首尾相连）
+# Edges → wire (note the order, ensure end-to-end connection)
 W = Part.Wire([E1, E4, E2, E3])
-print("线框是否封闭:", W.isClosed())  # 应为 True
+print("Is the wire closed:", W.isClosed())  # should be True
 
-# 线框 → 面
+# Wire → face
 F = Part.Face(W)
 
-# 面 → 拉伸实体
+# Face → extruded solid
 solid = F.extrude(FreeCAD.Vector(0, 0, 10))
 
-# 在文档中显示
+# Display in the document
 Part.show(solid)
-# 或
+# or
 doc = FreeCAD.ActiveDocument
 obj = doc.addObject("Part::Feature", "MyShape")
 obj.Shape = solid
@@ -135,108 +135,107 @@ doc.recompute()
 
 ---
 
-## 布尔运算
+## Boolean Operations
 
 ```python
 import Part
 
 box1 = Part.makeBox(10, 10, 10)
 box2 = Part.makeBox(8, 8, 8)
-box2.Placement.Base = FreeCAD.Vector(1, 1, 1)  # 内部小盒
+box2.Placement.Base = FreeCAD.Vector(1, 1, 1)  # inner small box
 
-# 差集（挖空）
+# Difference (hollow out)
 hollow = box1.cut(box2)
 
-# 并集（合并）
+# Union (merge)
 union = box1.fuse(box2)
 
-# 交集（取公共部分）
+# Intersection (take the common part)
 common = box1.common(box2)
 
-# 检查结果有效性
-print("是否有效:", hollow.isValid())
-print("体积:", hollow.Volume)
+# Check result validity
+print("Is valid:", hollow.isValid())
+print("Volume:", hollow.Volume)
 Part.show(hollow)
 ```
 
 ---
-
-## 形状分析
+## Shape Analysis
 
 ```python
 import Part
 
 shape = Part.makeBox(3, 5, 7)
 
-# 基本信息
-print("顶点数:", len(shape.Vertexes))
-print("边数:", len(shape.Edges))
-print("线框数:", len(shape.Wires))
-print("面数:", len(shape.Faces))
-print("壳数:", len(shape.Shells))
-print("实体数:", len(shape.Solids))
+# Basic information
+print("Number of vertices:", len(shape.Vertexes))
+print("Number of edges:", len(shape.Edges))
+print("Number of wires:", len(shape.Wires))
+print("Number of faces:", len(shape.Faces))
+print("Number of shells:", len(shape.Shells))
+print("Number of solids:", len(shape.Solids))
 
-# 几何属性
-print("体积:", shape.Volume)
-print("面积:", shape.Area)
-print("边界框:", shape.BoundBox)
+# Geometric properties
+print("Volume:", shape.Volume)
+print("Area:", shape.Area)
+print("Bounding box:", shape.BoundBox)
 bb = shape.BoundBox
-print(f"  X: {bb.XMin:.2f} ~ {bb.XMax:.2f}, 宽度={bb.XLength:.2f}")
-print(f"  Y: {bb.YMin:.2f} ~ {bb.YMax:.2f}, 高度={bb.YLength:.2f}")
+print(f"  X: {bb.XMin:.2f} ~ {bb.XMax:.2f}, width={bb.XLength:.2f}")
+print(f"  Y: {bb.YMin:.2f} ~ {bb.YMax:.2f}, height={bb.YLength:.2f}")
 
-# 遍历所有面，计算面积
+# Iterate over all faces and compute their areas
 for i, face in enumerate(shape.Faces):
-    print(f"面 {i}: 面积 = {face.Area:.2f}")
+    print(f"Face {i}: area = {face.Area:.2f}")
 
-# 遍历所有边，获取端点
+# Iterate over all edges and get their endpoints
 for i, edge in enumerate(shape.Edges):
     v_list = edge.Vertexes
     if len(v_list) >= 2:
-        print(f"边 {i}: {v_list[0].Point} → {v_list[1].Point}")
+        print(f"Edge {i}: {v_list[0].Point} → {v_list[1].Point}")
 
-# 检查几何合法性
-print("形状有效:", shape.isValid())
+# Check geometric validity
+print("Shape is valid:", shape.isValid())
 
-# 重心
-print("重心:", shape.CenterOfMass)
+# Center of mass
+print("Center of mass:", shape.CenterOfMass)
 ```
 
 ---
 
-## 形状变换
+## Shape Transformations
 
 ```python
 import Part, FreeCAD
 
 box = Part.makeBox(10, 10, 10)
 
-# 平移
+# Translation
 translated = box.translated(FreeCAD.Vector(20, 0, 0))
 
-# 旋转（绕 Z 轴旋转 45 度）
+# Rotation (45 degrees around the Z axis)
 rotated = box.rotated(FreeCAD.Vector(0,0,0), FreeCAD.Vector(0,0,1), 45)
 
-# 镜像（关于 XZ 平面）
+# Mirror (about the XZ plane)
 mirrored = box.mirror(FreeCAD.Vector(0,0,0), FreeCAD.Vector(0,1,0))
 
-# 缩放
-scaled = box.scaled(2.0)  # 等比缩放
+# Scaling
+scaled = box.scaled(2.0)  # uniform scaling
 
-# 通用变换矩阵
+# General transformation matrix
 import FreeCAD
 mat = FreeCAD.Matrix()
-mat.scale(1, 2, 1)  # Y 方向拉伸 2 倍
+mat.scale(1, 2, 1)  # stretch 2x along Y
 transformed = box.transformGeometry(mat)
 ```
 
 ---
 
-## 曲线与曲面
+## Curves and Surfaces
 
 ```python
 import Part, FreeCAD
 
-# B 样条曲线
+# B-spline curve
 pts = [
     FreeCAD.Vector(0, 0, 0),
     FreeCAD.Vector(10, 10, 0),
@@ -247,14 +246,14 @@ bspline = Part.BSplineCurve()
 bspline.interpolate(pts)
 edge = bspline.toShape()
 
-# 拉伸曲面（Extrude face）
+# Extruded surface (Extrude face)
 wire = Part.Wire([edge])
-# 若曲线不封闭，可用 makeFilledFace 或 makeOffset2D
+# If the curve is not closed, use makeFilledFace or makeOffset2D
 
-# 偏移曲面
+# Offset surface
 offset_shape = shape.makeOffsetShape(2.0, 1e-7)
 
-# 法线方向（用于最近点查询）
+# Normal direction (for closest-point queries)
 face = shape.Faces[0]
 u, v = face.Surface.parameter(FreeCAD.Vector(5,5,5))
 normal = face.normalAt(u, v)
@@ -262,48 +261,48 @@ normal = face.normalAt(u, v)
 
 ---
 
-## 拓扑修复
+## Topology Repair
 
 ```python
 import Part
 
-# 检查并修复形状
+# Check and repair the shape
 shape = Part.read("/path/to/imported.step")
 
 if not shape.isValid():
-    print("形状无效，尝试修复...")
+    print("Shape is invalid, attempting repair...")
     shape = shape.fix(1e-7, 1e-7, 1e-7)
     
     if shape.isValid():
-        print("修复成功")
+        print("Repair succeeded")
     else:
-        print("修复失败，可能需要手动处理")
+        print("Repair failed, manual handling may be required")
 
-# 缝合（将多个面合并为壳/实体）
+# Sewing (merge multiple faces into a shell/solid)
 shell = Part.makeShell(list_of_faces)
 solid = Part.makeSolid(shell)
 ```
 
 ---
 
-## 将 Shape 保存到文档
+## Saving a Shape to the Document
 
 ```python
 import Part, FreeCAD
 
 doc = FreeCAD.ActiveDocument or FreeCAD.newDocument()
 
-# 方法 1：Part.show（快捷方式，自动创建对象）
+# Method 1: Part.show (shortcut, creates the object automatically)
 shape = Part.makeBox(10, 10, 10)
 Part.show(shape)
 
-# 方法 2：手动创建 Part::Feature 对象
+# Method 2: manually create a Part::Feature object
 obj = doc.addObject("Part::Feature", "MyShape")
 obj.Shape = shape
-obj.Label = "我的形状"
+obj.Label = "My Shape"
 
-# 设置视觉属性
-obj.ViewObject.ShapeColor = (0.2, 0.6, 1.0)  # 蓝色
+# Set visual properties
+obj.ViewObject.ShapeColor = (0.2, 0.6, 1.0)  # blue
 obj.ViewObject.Transparency = 30
 
 doc.recompute()
@@ -311,9 +310,9 @@ doc.recompute()
 
 ---
 
-## 扩展阅读
+## Further Reading
 
-- Part 脚本详解：https://wiki.freecad.org/Part_scripting
-- Topological Data Scripting：https://wiki.freecad.org/Topological_data_scripting
-- OpenCascade 几何内核：https://wiki.freecad.org/OpenCASCADE
-- 形状操作 API：https://wiki.freecad.org/Shape_API
+- Part scripting in detail: https://wiki.freecad.org/Part_scripting
+- Topological Data Scripting: https://wiki.freecad.org/Topological_data_scripting
+- OpenCascade geometry kernel: https://wiki.freecad.org/OpenCASCADE
+- Shape manipulation API: https://wiki.freecad.org/Shape_API

@@ -1,16 +1,16 @@
-# 创建 FreeCAD GUI 工具与任务面板
+# Creating FreeCAD GUI Tools and Task Panels
 
-> 来源：FreeCAD 官方手册 python_scripting/creating_interface_tools.md  
-> **更新（2026-03-29）**：补充 FreeCAD 1.1 / PySide6 兼容层
+> Source: FreeCAD official manual python_scripting/creating_interface_tools.md  
+> **Update (2026-03-29)**: Added FreeCAD 1.1 / PySide6 compatibility layer
 
-## ⚠️ PySide 版本说明
+## ⚠️ PySide Version Notes
 
-| FreeCAD 版本 | Qt 绑定 | 备注 |
+| FreeCAD Version | Qt Binding | Notes |
 |-------------|---------|------|
-| 0.x ~ 1.0   | PySide2 | 旧版，枚举无需命名空间 |
-| **1.1+（当前）** | **PySide6** | **枚举须完整路径** |
+| 0.x ~ 1.0   | PySide2 | Legacy, enums do not require namespaces |
+| **1.1+ (current)** | **PySide6** | **Enums must use full paths** |
 
-### FreeCAD 1.1 必须使用 PySide6
+### FreeCAD 1.1 must use PySide6
 
 ```python
 # ✅ FreeCAD 1.1+
@@ -21,102 +21,102 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout,
     QDialog, QDialogButtonBox, QFrame, QLineEdit)
 ```
 
-### Qt6 枚举完整路径对照
+### Qt6 enum full-path reference
 
 ```python
-# Dock / 方向
-Qt.DockWidgetArea.RightDockWidgetArea   # (原 Qt.RightDockWidgetArea)
+# Dock / orientation
+Qt.DockWidgetArea.RightDockWidgetArea   # (formerly Qt.RightDockWidgetArea)
 Qt.DockWidgetArea.LeftDockWidgetArea
-Qt.Orientation.Horizontal               # (原 Qt.Horizontal)
+Qt.Orientation.Horizontal               # (formerly Qt.Horizontal)
 
-# 键盘
-Qt.Key.Key_Return                       # (原 Qt.Key_Return)
+# Keyboard
+Qt.Key.Key_Return                       # (formerly Qt.Key_Return)
 Qt.Key.Key_Enter
-Qt.KeyboardModifier.ControlModifier     # (原 Qt.ControlModifier)
+Qt.KeyboardModifier.ControlModifier     # (formerly Qt.ControlModifier)
 
-# 文本光标
-QTextCursor.MoveOperation.End           # (原 QTextCursor.End)
+# Text cursor
+QTextCursor.MoveOperation.End           # (formerly QTextCursor.End)
 
-# 框架样式
-QFrame.Shape.HLine                      # (原 QFrame.HLine)
-QFrame.Shadow.Sunken                    # (原 QFrame.Sunken)
+# Frame style
+QFrame.Shape.HLine                      # (formerly QFrame.HLine)
+QFrame.Shadow.Sunken                    # (formerly QFrame.Sunken)
 
-# 对话框
-QDialog.DialogCode.Accepted             # (原 QDialog.Accepted)
-QDialogButtonBox.StandardButton.Ok      # (原 QDialogButtonBox.Ok)
+# Dialog
+QDialog.DialogCode.Accepted             # (formerly QDialog.Accepted)
+QDialogButtonBox.StandardButton.Ok      # (formerly QDialogButtonBox.Ok)
 
-# 输入框
-QLineEdit.EchoMode.Password             # (原 QLineEdit.Password)
+# Input field
+QLineEdit.EchoMode.Password             # (formerly QLineEdit.Password)
 
-# 大小策略
-QSizePolicy.Policy.Expanding            # (原 QSizePolicy.Expanding)
+# Size policy
+QSizePolicy.Policy.Expanding            # (formerly QSizePolicy.Expanding)
 
 # exec
-dlg.exec()                              # (原 dlg.exec_())
+dlg.exec()                              # (formerly dlg.exec_())
 ```
 
 ---
 
 
 
-## 概述
+## Overview
 
-FreeCAD 使用 **Qt 框架**（通过 PySide2 绑定）构建 GUI。创建自定义工具有两种主要模式：
+FreeCAD uses the **Qt framework** (via PySide2 bindings) to build its GUI. There are two main patterns for creating custom tools:
 
-1. **TaskPanel（任务面板）** — 在左侧面板区域显示，符合 FreeCAD 标准工作流
-2. **独立对话框** — 弹出式窗口，适合简单交互
+1. **TaskPanel** — displayed in the left panel area, conforming to the standard FreeCAD workflow
+2. **Standalone dialog** — a pop-up window, suitable for simple interactions
 
 ---
 
-## TaskPanel 模式（推荐）
+## TaskPanel pattern (recommended)
 
-TaskPanel 是 FreeCAD 的标准 GUI 模式，在左侧"Tasks"面板区域显示，自动添加 OK / Cancel 按钮。
+The TaskPanel is FreeCAD's standard GUI pattern. It is displayed in the left "Tasks" panel area and automatically adds OK / Cancel buttons.
 
-### 基础 TaskPanel 模板
+### Basic TaskPanel template
 
 ```python
 import FreeCAD, FreeCADGui, Part
 from PySide2 import QtWidgets, QtCore
 
 class MyToolPanel:
-    """标准 FreeCAD 任务面板"""
+    """Standard FreeCAD task panel"""
     
     def __init__(self):
-        # 方式1：用代码构建界面
+        # Method 1: build the interface in code
         self.form = QtWidgets.QWidget()
-        self.form.setWindowTitle("我的工具")
+        self.form.setWindowTitle("My Tool")
         
         layout = QtWidgets.QVBoxLayout(self.form)
         
-        # 添加标签
-        layout.addWidget(QtWidgets.QLabel("长度 (mm):"))
+        # Add a label
+        layout.addWidget(QtWidgets.QLabel("Length (mm):"))
         
-        # 添加输入框
+        # Add an input field
         self.length_input = QtWidgets.QDoubleSpinBox()
         self.length_input.setRange(0.1, 10000)
         self.length_input.setValue(50.0)
         self.length_input.setSuffix(" mm")
         layout.addWidget(self.length_input)
         
-        layout.addWidget(QtWidgets.QLabel("宽度 (mm):"))
+        layout.addWidget(QtWidgets.QLabel("Width (mm):"))
         self.width_input = QtWidgets.QDoubleSpinBox()
         self.width_input.setRange(0.1, 10000)
         self.width_input.setValue(30.0)
         self.width_input.setSuffix(" mm")
         layout.addWidget(self.width_input)
         
-        layout.addStretch()  # 弹簧，将组件推到顶部
+        layout.addStretch()  # Spacer, pushes the widgets to the top
     
     def accept(self):
-        """用户点击 OK 时调用"""
+        """Called when the user clicks OK"""
         length = self.length_input.value()
         width = self.width_input.value()
         
         if length == 0 or width == 0:
-            QtWidgets.QMessageBox.warning(None, "错误", "数值不能为 0！")
+            QtWidgets.QMessageBox.warning(None, "Error", "Values cannot be 0!")
             return
         
-        # 执行操作
+        # Perform the operation
         doc = FreeCAD.ActiveDocument or FreeCAD.newDocument()
         obj = doc.addObject("Part::Feature", "MyShape")
         
@@ -129,25 +129,25 @@ class MyToolPanel:
         obj.Shape = face
         doc.recompute()
         
-        # 关闭面板
+        # Close the panel
         FreeCADGui.Control.closeDialog()
     
     def reject(self):
-        """用户点击 Cancel 时调用"""
+        """Called when the user clicks Cancel"""
         FreeCADGui.Control.closeDialog()
     
     def getStandardButtons(self):
-        """返回按钮类型（可选，默认 OK+Cancel）"""
+        """Return the button type (optional, defaults to OK+Cancel)"""
         return int(QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
 
 
-# 显示任务面板
+# Show the task panel
 def showMyTool():
     panel = MyToolPanel()
     FreeCADGui.Control.showDialog(panel)
 ```
 
-### 从 .ui 文件加载界面（推荐用于复杂界面）
+### Loading the interface from a .ui file (recommended for complex interfaces)
 
 ```python
 import FreeCAD, FreeCADGui, os
@@ -155,17 +155,17 @@ from PySide2 import QtWidgets
 
 class MyToolFromUI:
     def __init__(self):
-        # 加载 Qt Designer 生成的 .ui 文件
+        # Load a .ui file generated by Qt Designer
         ui_file = os.path.join(os.path.dirname(__file__), "my_tool.ui")
         self.form = FreeCADGui.PySideUic.loadUi(ui_file)
     
     def accept(self):
-        # 通过控件名称访问（与 .ui 文件中的 objectName 一致）
+        # Access by widget name (matching the objectName in the .ui file)
         length = self.form.spinLength.value()
         width  = self.form.spinWidth.value()
         height = self.form.spinHeight.value()
         
-        # ... 处理逻辑 ...
+        # ... processing logic ...
         FreeCADGui.Control.closeDialog()
     
     def reject(self):
@@ -173,62 +173,61 @@ class MyToolFromUI:
 ```
 
 ---
+## FreeCAD Command Mode
 
-## FreeCAD 命令（Command）模式
-
-在 FreeCAD 中，工具栏按钮和菜单项都是 **Command**（命令）。创建自定义命令：
+In FreeCAD, toolbar buttons and menu items are all **Commands**. Creating a custom command:
 
 ```python
 import FreeCAD, FreeCADGui
 from PySide2 import QtGui
 
 class MyCommand:
-    """自定义 FreeCAD 命令"""
+    """Custom FreeCAD command"""
     
     def GetResources(self):
-        """返回命令的元数据"""
+        """Return the command's metadata"""
         return {
-            "Pixmap": "path/to/icon.svg",  # 或 XPM 字符串
-            "MenuText": "我的工具",
-            "ToolTip": "创建一个自定义形状",
-            "Accel": "Ctrl+M",  # 快捷键（可选）
+            "Pixmap": "path/to/icon.svg",  # or an XPM string
+            "MenuText": "My Tool",
+            "ToolTip": "Create a custom shape",
+            "Accel": "Ctrl+M",  # shortcut key (optional)
         }
     
     def IsActive(self):
-        """控制命令何时可用"""
+        """Control when the command is available"""
         return FreeCAD.ActiveDocument is not None
     
     def Activated(self):
-        """命令被触发时执行"""
-        panel = MyToolPanel()  # 创建任务面板
+        """Executed when the command is triggered"""
+        panel = MyToolPanel()  # create the task panel
         FreeCADGui.Control.showDialog(panel)
 
 
-# 注册命令（必须）
+# Register the command (required)
 FreeCADGui.addCommand("My_Tool", MyCommand())
 ```
 
 ---
 
-## 工作台（Workbench）结构
+## Workbench Structure
 
-创建自定义工作台（Addon）的标准结构：
+The standard structure for creating a custom workbench (Addon):
 
 ```
 MyWorkbench/
-├── Init.py           # 无 GUI 初始化（可选）
-├── InitGui.py        # GUI 初始化（必须）
-├── MyWorkbench.py    # 工作台类定义
-├── commands/         # 命令定义文件
+├── Init.py           # Non-GUI initialization (optional)
+├── InitGui.py        # GUI initialization (required)
+├── MyWorkbench.py    # Workbench class definition
+├── commands/         # Command definition files
 │   ├── cmd_create.py
 │   └── cmd_modify.py
-├── icons/            # 图标文件
+├── icons/            # Icon files
 │   └── MyTool.svg
-└── ui/               # .ui 界面文件（可选）
+└── ui/               # .ui interface files (optional)
     └── my_tool.ui
 ```
 
-### InitGui.py 模板
+### InitGui.py Template
 
 ```python
 import FreeCAD, FreeCADGui
@@ -236,141 +235,141 @@ import FreeCAD, FreeCADGui
 class MyWorkbench(FreeCADGui.Workbench):
     MenuText = "My Workbench"
     ToolTip  = "A custom workbench"
-    Icon     = ""  # 图标路径或 XPM
+    Icon     = ""  # icon path or XPM
     
     def Initialize(self):
-        """工作台首次激活时调用"""
-        import MyCommands  # 导入命令定义模块
+        """Called when the workbench is first activated"""
+        import MyCommands  # import the command definition module
         
-        # 注册命令
+        # Register commands
         self.list = ["My_Tool_1", "My_Tool_2"]
         
-        # 添加菜单
+        # Add menu
         self.appendMenu("My Tools", self.list)
         
-        # 添加工具栏
+        # Add toolbar
         self.appendToolbar("My Tools", self.list)
     
     def Activated(self):
-        """切换到此工作台时调用"""
+        """Called when switching to this workbench"""
         FreeCAD.Console.PrintMessage("My Workbench activated\n")
     
     def Deactivated(self):
-        """切换离开时调用"""
+        """Called when switching away"""
         pass
     
     def GetClassName(self):
         return "Gui::PythonWorkbench"
 
 
-# 注册工作台
+# Register the workbench
 FreeCADGui.addWorkbench(MyWorkbench())
 ```
 
 ---
 
-## Qt 常用控件速查
+## Common Qt Widgets Quick Reference
 
 ```python
 from PySide2 import QtWidgets, QtCore, QtGui
 
-# 布局
-layout = QtWidgets.QVBoxLayout()   # 垂直布局
-layout = QtWidgets.QHBoxLayout()   # 水平布局
-layout = QtWidgets.QGridLayout()   # 网格布局
-layout = QtWidgets.QFormLayout()   # 表单布局（标签+控件对）
+# Layouts
+layout = QtWidgets.QVBoxLayout()   # vertical layout
+layout = QtWidgets.QHBoxLayout()   # horizontal layout
+layout = QtWidgets.QGridLayout()   # grid layout
+layout = QtWidgets.QFormLayout()   # form layout (label + widget pairs)
 
-# 基础控件
-label   = QtWidgets.QLabel("文本")
-button  = QtWidgets.QPushButton("按钮")
-check   = QtWidgets.QCheckBox("选项")
+# Basic widgets
+label   = QtWidgets.QLabel("Text")
+button  = QtWidgets.QPushButton("Button")
+check   = QtWidgets.QCheckBox("Option")
 combo   = QtWidgets.QComboBox()
-line    = QtWidgets.QLineEdit()           # 单行文本
-text    = QtWidgets.QTextEdit()           # 多行文本
-spinbox = QtWidgets.QSpinBox()            # 整数微调框
-dspin   = QtWidgets.QDoubleSpinBox()      # 浮点数微调框
+line    = QtWidgets.QLineEdit()           # single-line text
+text    = QtWidgets.QTextEdit()           # multi-line text
+spinbox = QtWidgets.QSpinBox()            # integer spin box
+dspin   = QtWidgets.QDoubleSpinBox()      # floating-point spin box
 slider  = QtWidgets.QSlider(QtCore.Qt.Horizontal)
 
-# 容器
-groupbox = QtWidgets.QGroupBox("分组标题")
+# Containers
+groupbox = QtWidgets.QGroupBox("Group Title")
 tabs     = QtWidgets.QTabWidget()
 splitter = QtWidgets.QSplitter(QtCore.Qt.Vertical)
 
-# 对话框
-msg = QtWidgets.QMessageBox.information(None, "标题", "内容")
-warn = QtWidgets.QMessageBox.warning(None, "警告", "内容")
-reply = QtWidgets.QMessageBox.question(None, "确认", "是否继续？",
+# Dialogs
+msg = QtWidgets.QMessageBox.information(None, "Title", "Content")
+warn = QtWidgets.QMessageBox.warning(None, "Warning", "Content")
+reply = QtWidgets.QMessageBox.question(None, "Confirm", "Continue?",
     QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No)
 
-# 文件对话框
-filename, _ = QtWidgets.QFileDialog.getOpenFileName(None, "选择文件", "", "STEP (*.step *.stp)")
-dirname = QtWidgets.QFileDialog.getExistingDirectory(None, "选择文件夹")
+# File dialogs
+filename, _ = QtWidgets.QFileDialog.getOpenFileName(None, "Select File", "", "STEP (*.step *.stp)")
+dirname = QtWidgets.QFileDialog.getExistingDirectory(None, "Select Folder")
 ```
 
 ---
 
-## 3D 视图交互
+## 3D View Interaction
 
 ```python
 import FreeCADGui
 
-# 获取 3D 视图
+# Get the 3D view
 view = FreeCADGui.ActiveDocument.ActiveView
 
-# 适应视图（显示所有对象）
+# Fit the view (show all objects)
 view.fitAll()
 
-# 设置视图方向
+# Set the view direction
 view.viewTop()
 view.viewFront()
 view.viewRight()
 view.viewIsometric()
 
-# 截图
+# Screenshot
 view.saveImage("/path/to/screenshot.png", 1920, 1080, "White")
 
-# 获取鼠标点击位置（3D 坐标）
+# Get the mouse click position (3D coordinates)
 info = view.getPoint(x_screen, y_screen)
 
-# 高亮对象
+# Highlight an object
 FreeCADGui.Selection.addSelection(doc.MyObject)
 ```
 
 ---
 
-## 常见模式：观察者（Observer）
+## Common Pattern: Observer
 
 ```python
 import FreeCAD
 
 class DocumentObserver:
-    """监听文档事件"""
+    """Listen for document events"""
     
     def slotCreatedObject(self, obj):
-        FreeCAD.Console.PrintMessage(f"对象创建: {obj.Name}\n")
+        FreeCAD.Console.PrintMessage(f"Object created: {obj.Name}\n")
     
     def slotDeletedObject(self, obj):
-        FreeCAD.Console.PrintMessage(f"对象删除: {obj.Name}\n")
+        FreeCAD.Console.PrintMessage(f"Object deleted: {obj.Name}\n")
     
     def slotChangedObject(self, obj, prop):
-        FreeCAD.Console.PrintMessage(f"对象变化: {obj.Name}.{prop}\n")
+        FreeCAD.Console.PrintMessage(f"Object changed: {obj.Name}.{prop}\n")
 
 
-# 注册观察者
+# Register the observer
 observer = DocumentObserver()
 FreeCAD.addDocumentObserver(observer)
 
-# 移除观察者
+# Remove the observer
 FreeCAD.removeDocumentObserver(observer)
 ```
 
 ---
 
-## 扩展阅读
+## Further Reading
 
-- 对话框创建教程：https://wiki.freecad.org/Dialog_creation
-- PySide6 教程：https://wiki.freecad.org/PySide
-- 工作台创建指南：https://wiki.freecad.org/Workbench_creation
-- Qt6 官方文档：https://doc.qt.io/qt-6/
-- FreeCAD 命令 API：https://wiki.freecad.org/Command_API
-- **AI Copilot 插件开发（实战）**：`references/10_ai_copilot_dev.md`
+- Dialog creation tutorial: https://wiki.freecad.org/Dialog_creation
+- PySide6 tutorial: https://wiki.freecad.org/PySide
+- Workbench creation guide: https://wiki.freecad.org/Workbench_creation
+- Qt6 official documentation: https://doc.qt.io/qt-6/
+- FreeCAD Command API: https://wiki.freecad.org/Command_API
+- **AI Copilot plugin development (hands-on)**: `references/10_ai_copilot_dev.md`
