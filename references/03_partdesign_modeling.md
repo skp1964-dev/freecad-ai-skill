@@ -1,163 +1,163 @@
-# PartDesign 建模详解：LEGO 积木案例
+# PartDesign Modeling in Detail: LEGO Brick Case Study
 
-> 来源：FreeCAD 官方手册 working_with_freecad/modeling_for_product_design.md
+> Source: FreeCAD official manual working_with_freecad/modeling_for_product_design.md
 
-## 核心原则
+## Core Principles
 
-- **PartDesign 专为制造设计**：3D 打印、数控加工、注塑成型
-- **始终保持实体性**：模型必须是封闭实体，制造设备才能识别内外
-- **特征序列化**：每步操作基于上一步，形成历史记录链
-- **草图优先**：所有 PartDesign 操作均从 2D 草图开始
-
----
-
-## 完整建模流程：LEGO 积木
-
-### 第 1 步：创建基础立方体
-
-**目标**：建立 47.7mm × 23.7mm × 14.4mm 的基础块
-
-1. 切换到 **PartDesign 工作台**
-2. 创建 Body：`PartDesign → Body`
-3. 新建草图：`Sketcher → New Sketch`，选择 **XY 平面**
-4. 绘制矩形，添加约束：
-   - 宽度 = 47.7 mm
-   - 高度 = 23.7 mm
-   - 锚定到坐标原点（Corner Coincident with Origin）
-5. 关闭草图
-6. 执行 **Pad**（拉伸）：长度 = 14.4 mm
-
-### 第 2 步：内部挖空
-
-**目标**：在积木底部创建 1.8mm 壁厚的空腔
-
-1. 选择立方体**底面**，新建草图
-2. 使用 **External Geometry** 工具引用底面四条边
-3. 绘制内矩形，设置偏移约束：与边线距离 = 1.8 mm
-4. 关闭草图
-5. 执行 **Pocket**：深度 = 12.6 mm
-
-### 第 3 步：顶部凸点
-
-**目标**：创建 4 列凸点（积木顶部圆柱突起）
-
-1. 选择顶面，新建草图
-2. 绘制 **2 个圆**，半径 = 3.6 mm
-3. 添加约束：
-   - 圆心距左边 = 6 mm
-   - 圆心距上边 = 6 mm
-   - 两圆心水平距离 = 11.85 mm
-4. 关闭草图
-5. 执行 **Pad**：长度 = 2.7 mm
-6. 执行 **LinearPattern（线性阵列）**：
-   - 方向：X 轴
-   - 总长度 = 36 mm
-   - 重复次数 = 4
-
-### 第 4 步：底部支撑柱
-
-**目标**：3 根支撑圆柱（内部空心）
-
-1. 在挖空后的内底面新建草图
-2. 绘制 1 个圆：半径 = 4.8825 mm
-3. 约束圆心位置（距边线）
-4. 关闭草图，执行 **Pad**：12.6 mm
-5. 执行 **LinearPattern**：
-   - 方向 X 轴，3 列，间距
-6. 在圆柱顶面绘制同心圆，半径 = 3.6 mm
-7. 执行 **Pocket**：12.6 mm（贯穿圆柱）
+- **PartDesign is designed for manufacturing**: 3D printing, CNC machining, injection molding
+- **Always maintain solidity**: the model must be a closed solid so that manufacturing equipment can distinguish inside from outside
+- **Feature serialization**: each operation is based on the previous step, forming a history chain
+- **Sketch first**: all PartDesign operations start from a 2D sketch
 
 ---
 
-## 特征编辑与历史管理
+## Complete Modeling Workflow: LEGO Brick
 
-### 回溯修改任意步骤
+### Step 1: Create the Base Cube
 
-- 在模型树中双击任意特征（如 Sketch、Pad）即可重新编辑
-- 修改后所有后续特征自动重新计算
-- 这是参数化建模的核心优势
+**Goal**: establish a 47.7mm × 23.7mm × 14.4mm base block
 
-### 创建简化副本（去除历史）
+1. Switch to the **PartDesign workbench**
+2. Create a Body: `PartDesign → Body`
+3. Create a new sketch: `Sketcher → New Sketch`, select the **XY plane**
+4. Draw a rectangle and add constraints:
+   - Width = 47.7 mm
+   - Height = 23.7 mm
+   - Anchor to the coordinate origin (Corner Coincident with Origin)
+5. Close the sketch
+6. Perform **Pad**: length = 14.4 mm
+
+### Step 2: Hollow Out the Interior
+
+**Goal**: create a cavity with 1.8mm wall thickness at the bottom of the brick
+
+1. Select the **bottom face** of the cube and create a new sketch
+2. Use the **External Geometry** tool to reference the four edges of the bottom face
+3. Draw the inner rectangle and set offset constraints: distance to edges = 1.8 mm
+4. Close the sketch
+5. Perform **Pocket**: depth = 12.6 mm
+
+### Step 3: Top Studs
+
+**Goal**: create 4 columns of studs (cylindrical protrusions on top of the brick)
+
+1. Select the top face and create a new sketch
+2. Draw **2 circles**, radius = 3.6 mm
+3. Add constraints:
+   - Center distance from left edge = 6 mm
+   - Center distance from top edge = 6 mm
+   - Horizontal distance between the two centers = 11.85 mm
+4. Close the sketch
+5. Perform **Pad**: length = 2.7 mm
+6. Perform **LinearPattern**:
+   - Direction: X axis
+   - Total length = 36 mm
+   - Occurrences = 4
+
+### Step 4: Bottom Support Columns
+
+**Goal**: 3 support cylinders (hollow inside)
+
+1. Create a new sketch on the inner bottom face after hollowing
+2. Draw 1 circle: radius = 4.8825 mm
+3. Constrain the circle center position (distance from edges)
+4. Close the sketch and perform **Pad**: 12.6 mm
+5. Perform **LinearPattern**:
+   - Direction X axis, 3 columns, spacing
+6. Draw a concentric circle on the top face of the cylinder, radius = 3.6 mm
+7. Perform **Pocket**: 12.6 mm (through the cylinder)
+
+---
+
+## Feature Editing and History Management
+
+### Going Back to Modify Any Step
+
+- Double-click any feature in the model tree (such as Sketch, Pad) to edit it again
+- After modification, all subsequent features are automatically recomputed
+- This is the core advantage of parametric modeling
+
+### Creating a Simplified Copy (Removing History)
 
 ```python
 import Part
 
-# 方法 1：通过 Part 工作台
-# 菜单：Part → Create Simple Copy
+# Method 1: via the Part workbench
+# Menu: Part → Create Simple Copy
 obj_copy = doc.addObject("Part::Feature", "SimpleCopy")
 obj_copy.Shape = original_obj.Shape.copy()
 doc.recompute()
 
-# 方法 2：导出 STEP 后重新导入
-# 导出
+# Method 2: export to STEP and re-import
+# Export
 Part.export([obj], "/path/to/file.step")
-# 重新导入
+# Re-import
 Part.insert("/path/to/file.step", doc.Name)
 ```
 
 ---
 
-## Sketcher 约束实战
+## Sketcher Constraints in Practice
 
-### 完全约束草图的步骤
+### Steps to Fully Constrain a Sketch
 
-1. 先绘制所有几何元素（线段、圆、圆弧）
-2. 添加几何约束（垂直/水平/重合/平行）
-3. 添加尺寸约束（长度/半径/角度/距离）
-4. 确保所有线段变为**绿色**（完全约束状态）
-5. 未约束部分显示为白色，过约束显示为红色
+1. First draw all geometric elements (line segments, circles, arcs)
+2. Add geometric constraints (vertical/horizontal/coincident/parallel)
+3. Add dimensional constraints (length/radius/angle/distance)
+4. Make sure all line segments turn **green** (fully constrained state)
+5. Unconstrained parts are shown in white, over-constrained parts are shown in red
 
-### External Geometry（引用外部几何）
+### External Geometry (Referencing External Geometry)
 
-在草图中引用已有的实体边线，用于定位约束：
+Reference existing solid edges in a sketch to use for positioning constraints:
 
 ```
 Sketcher → Sketcher geometries → External Geometry
 ```
 
-引用的边线显示为**橙色**，不可编辑，但可以为新元素提供约束参考。
+Referenced edges are shown in **orange** and cannot be edited, but they can provide constraint references for new elements.
 
 ---
 
-## 装配（Assembly）
+## Assembly
 
-### 使用 Assembly4 工作台
+### Using the Assembly4 Workbench
 
-1. 安装 Assembly4（通过插件管理器）
-2. 创建主装配文件
-3. `Assembly4 → Insert External Part` 导入零件文件
-4. 使用局部坐标系（LCS）定义连接关系
-5. 通过属性调整相对位置
+1. Install Assembly4 (via the Addon Manager)
+2. Create the main assembly file
+3. `Assembly4 → Insert External Part` to import part files
+4. Use local coordinate systems (LCS) to define connection relationships
+5. Adjust relative positions through properties
 
-### 简单定位（无约束方式）
+### Simple Positioning (Without Constraints)
 
 ```python
 import Draft
 
-# 移动到指定位置
+# Move to the specified position
 Draft.move(part_obj, FreeCAD.Vector(47.7, 0, 0))
 
-# 旋转
+# Rotate
 Draft.rotate(part_obj, angle=90, center=FreeCAD.Vector(0,0,0), axis=FreeCAD.Vector(0,0,1))
 ```
 
 ---
 
-## 常见问题与解决
+## Common Problems and Solutions
 
-| 问题 | 原因 | 解决方法 |
+| Problem | Cause | Solution |
 |------|------|---------|
-| Pad 操作失败 | 草图不封闭或有交叉 | 检查草图，确保轮廓封闭 |
-| 特征显示红色 | 需要重算或参数冲突 | 按 Ctrl+R 重新计算 |
-| 模型历史混乱 | 特征依赖关系断裂 | 检查依赖图（Tools → Dependency Graph） |
-| 导出 STL 有错误 | 模型几何不合法 | 用 Part → Check Geometry 检查 |
-| 草图约束过约束 | 添加了冗余约束 | 删除多余约束，恢复绿色状态 |
+| Pad operation fails | Sketch is not closed or has intersections | Check the sketch and make sure the profile is closed |
+| Feature shown in red | Needs recomputation or parameter conflict | Press Ctrl+R to recompute |
+| Model history is messed up | Feature dependency relationships are broken | Check the dependency graph (Tools → Dependency Graph) |
+| Errors when exporting STL | Model geometry is invalid | Use Part → Check Geometry to check |
+| Sketch is over-constrained | Redundant constraints were added | Delete the extra constraints and restore the green state |
 
 ---
 
-## 扩展阅读
+## Further Reading
 
-- PartDesign 完整教程：https://wiki.freecad.org/PartDesign_tutorial
-- Sketcher 约束参考：https://wiki.freecad.org/Sketcher_Workbench
-- Assembly4 文档：https://github.com/Zolko-123/FreeCAD_Assembly4
-- 参考模型文件：https://github.com/yorikvanhavre/FreeCAD-manual/blob/master/files/lego.FCStd
+- Complete PartDesign tutorial: https://wiki.freecad.org/PartDesign_tutorial
+- Sketcher constraints reference: https://wiki.freecad.org/Sketcher_Workbench
+- Assembly4 documentation: https://github.com/Zolko-123/FreeCAD_Assembly4
+- Reference model file: https://github.com/yorikvanhavre/FreeCAD-manual/blob/master/files/lego.FCStd

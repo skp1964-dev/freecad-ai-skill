@@ -1,58 +1,58 @@
-# FreeCAD AI Copilot 插件开发参考
+# FreeCAD AI Copilot Addon Development Reference
 
-> 来源：实战开发经验总结（FreeCAD 1.1 + PySide6 + DeepSeek/OpenAI），2026-03-29
-
----
-
-## 一、项目概述
-
-FreeCAD AI Copilot 是一个 FreeCAD 插件（Addon），以右侧停靠面板（QDockWidget）形式嵌入 FreeCAD，
-提供自然语言对话、AI 代码生成与执行、文件上下文注入等功能。
-
-**入口**：视图 → 面板 → AI Copilot  
-**插件结构**：标准 FreeCAD Addon（非 Workbench），通过 `InitGui.py` 注册停靠面板  
-**源码位置**：`C:\Users\c_wyk\WorkBuddy\20260327161801\FreeCAD-AI-Copilot\`  
-**安装目录**：`%APPDATA%\FreeCAD\Mod\FreeCAD-AI-Copilot\`
+> Source: Summary of hands-on development experience (FreeCAD 1.1 + PySide6 + DeepSeek/OpenAI), 2026-03-29
 
 ---
 
-## 二、关键环境信息
+## 1. Project Overview
 
-| 项目 | 值 |
+FreeCAD AI Copilot is a FreeCAD addon that embeds into FreeCAD as a right-side dock panel (QDockWidget),
+providing natural language chat, AI code generation and execution, file context injection, and other features.
+
+**Entry point**: View → Panels → AI Copilot
+**Addon structure**: Standard FreeCAD Addon (not a Workbench), registers the dock panel via `InitGui.py`
+**Source location**: `C:\Users\c_wyk\WorkBuddy\20260327161801\FreeCAD-AI-Copilot\`
+**Install directory**: `%APPDATA%\FreeCAD\Mod\FreeCAD-AI-Copilot\`
+
+---
+
+## 2. Key Environment Information
+
+| Item | Value |
 |------|-----|
-| FreeCAD 版本 | 1.1 |
-| Python 版本 | 3.11.14 (conda-forge) |
-| Qt 绑定 | **PySide6 6.8.3**（非 PySide2！） |
-| 操作系统 | Windows 11 |
-| AI 提供商 | DeepSeek / OpenAI（可配置） |
+| FreeCAD version | 1.1 |
+| Python version | 3.11.14 (conda-forge) |
+| Qt binding | **PySide6 6.8.3** (not PySide2!) |
+| Operating system | Windows 11 |
+| AI provider | DeepSeek / OpenAI (configurable) |
 
 ---
 
-## 三、插件目录结构
+## 3. Addon Directory Structure
 
 ```
 FreeCAD-AI-Copilot/
-├── InitGui.py          # 插件入口：注册面板、菜单
-├── package.xml         # 插件元数据
+├── InitGui.py          # Addon entry: registers panel, menu
+├── package.xml         # Addon metadata
 └── core/
-    ├── ai_panel.py     # 主面板 UI（QDockWidget）
-    ├── ai_worker.py    # AI 请求线程（QThread）
-    └── settings.py     # 设置对话框（API Key / 模型选择）
+    ├── ai_panel.py     # Main panel UI (QDockWidget)
+    ├── ai_worker.py    # AI request thread (QThread)
+    └── settings.py     # Settings dialog (API Key / model selection)
 ```
 
 ---
 
-## 四、PySide6 兼容层 ⚠️ 关键
+## 4. PySide6 Compatibility Layer ⚠️ Critical
 
-FreeCAD 1.0 之前使用 PySide2，**FreeCAD 1.1 改用 PySide6**，枚举路径全面变化。
+Before FreeCAD 1.0, PySide2 was used; **FreeCAD 1.1 switched to PySide6**, and enum paths changed across the board.
 
-### 4.1 Import 变更
+### 4.1 Import Changes
 
 ```python
-# ❌ 旧 (PySide2)
+# ❌ Old (PySide2)
 from PySide2 import QtWidgets, QtCore, QtGui
 
-# ✅ 新 (PySide6)
+# ✅ New (PySide6)
 from PySide6 import QtWidgets, QtCore, QtGui
 from PySide6.QtCore import Qt, QThread, Signal, QTimer
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout,
@@ -60,9 +60,9 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout,
     QDockWidget, QSizePolicy, QFrame, QDialog, QDialogButtonBox)
 ```
 
-### 4.2 Qt6 枚举路径变更对照表
+### 4.2 Qt6 Enum Path Change Reference Table
 
-| PySide2 写法 | PySide6 写法 |
+| PySide2 syntax | PySide6 syntax |
 |-------------|-------------|
 | `Qt.RightDockWidgetArea` | `Qt.DockWidgetArea.RightDockWidgetArea` |
 | `Qt.Key_Return` | `Qt.Key.Key_Return` |
@@ -76,13 +76,13 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout,
 | `dlg.exec_()` | `dlg.exec()` |
 | `Qt.Horizontal` | `Qt.Orientation.Horizontal` |
 
-### 4.3 `__file__` 在 exec() 中未定义
+### 4.3 `__file__` Is Undefined in exec()
 
 ```python
-# ❌ 在 FreeCAD Python Console exec() 中会报错
+# ❌ Will raise an error in FreeCAD Python Console exec()
 sys.path.insert(0, os.path.dirname(__file__))
 
-# ✅ 三级 fallback
+# ✅ Three-level fallback
 try:
     _dir = os.path.dirname(os.path.abspath(__file__))
 except NameError:
@@ -92,20 +92,20 @@ except NameError:
         _dir = r"C:\Users\c_wyk\AppData\Roaming\FreeCAD\Mod\FreeCAD-AI-Copilot"
 ```
 
-### 4.4 源文件禁止中文字符
+### 4.4 No Chinese Characters Allowed in Source Files
 
-FreeCAD 在 Windows 下以 GBK 编码读取 .py 文件。若文件含中文注释/字符串，
-会在 `FreeCADGui.addCommand` 等 C++ 侧抛出 UnicodeDecodeError。
+On Windows, FreeCAD reads .py files using GBK encoding. If a file contains Chinese comments/strings,
+a UnicodeDecodeError will be thrown on the C++ side in places such as `FreeCADGui.addCommand`.
 
-**解决方案**：所有 .py 文件首行加编码声明，且保持纯 ASCII 注释：
+**Solution**: Add an encoding declaration on the first line of every .py file, and keep comments pure ASCII:
 ```python
 # -*- coding: utf-8 -*-
 ```
-或全程使用英文注释（推荐）。
+Or use English comments throughout (recommended).
 
 ---
 
-## 五、InitGui.py：注册停靠面板
+## 5. InitGui.py: Registering the Dock Panel
 
 ```python
 # InitGui.py  — FreeCAD 1.1 / PySide6
@@ -129,21 +129,21 @@ if _dir not in sys.path:
 
 class AICopilotAddon(FreeCADGui.Workbench):
     """
-    注册为 Workbench 但实际是 Addon，
-    只用 workbench 的 Initialize 钩子添加菜单，
-    真正的面板是 QDockWidget，不是工作台内容。
+    Registered as a Workbench but is actually an Addon;
+    only uses the workbench's Initialize hook to add the menu.
+    The real panel is a QDockWidget, not workbench content.
     """
     MenuText = "AI Copilot"
     ToolTip  = "AI modeling assistant"
 
     def Initialize(self):
-        # 在"视图 -> 面板"菜单下注册停靠面板
+        # Register the dock panel under the "View -> Panels" menu
         from core.ai_panel import AICopilotPanel
         panel = AICopilotPanel()
         FreeCADGui.getMainWindow().addDockWidget(
             Qt.DockWidgetArea.RightDockWidgetArea, panel
         )
-        panel.hide()   # 默认隐藏，通过菜单切换显示
+        panel.hide()   # Hidden by default; toggle visibility via the menu
 
     def GetClassName(self):
         return "Gui::PythonWorkbench"
@@ -152,14 +152,13 @@ class AICopilotAddon(FreeCADGui.Workbench):
 FreeCADGui.addWorkbench(AICopilotAddon())
 ```
 
-> **注意**：停靠面板的"视图 → 面板"菜单条目由 Qt 自动生成（`QDockWidget.toggleViewAction()`），
-> 不需要手动 `appendMenu`。
+> **Note**: The "View → Panels" menu entry for the dock panel is generated automatically by Qt (`QDockWidget.toggleViewAction()`),
+> so there is no need to call `appendMenu` manually.
 
 ---
 
-## 六、QDockWidget 面板：ai_panel.py
-
-### 核心骨架
+## 6. QDockWidget Panel: ai_panel.py
+### Core Skeleton
 
 ```python
 from PySide6.QtWidgets import QDockWidget, QWidget, QVBoxLayout
@@ -168,28 +167,28 @@ from PySide6.QtCore import Qt
 class AICopilotPanel(QDockWidget):
     def __init__(self, parent=None):
         super().__init__("AI Copilot", parent)
-        self.setObjectName("AICopilotPanel")   # 用于 Qt 状态恢复
+        self.setObjectName("AICopilotPanel")   # Used for Qt state restoration
 
         container = QWidget()
         layout = QVBoxLayout(container)
 
-        # ---- 聊天显示区 ----
+        # ---- Chat display area ----
         self.chat_display = QTextEdit()
         self.chat_display.setReadOnly(True)
         layout.addWidget(self.chat_display)
 
-        # ---- 文件附加徽章区 ----
+        # ---- File attachment badge area ----
         self.badge_container = QWidget()
         self.badge_layout = QHBoxLayout(self.badge_container)
         self.badge_layout.setContentsMargins(0,0,0,0)
         layout.addWidget(self.badge_container)
 
-        # ---- 输入区 ----
+        # ---- Input area ----
         self.input_box = QTextEdit()
         self.input_box.setMaximumHeight(80)
         layout.addWidget(self.input_box)
 
-        # ---- 按钮行 ----
+        # ---- Button row ----
         btn_row = QHBoxLayout()
         self.btn_attach = QPushButton("Attach File")
         self.btn_send   = QPushButton("Send")
@@ -201,13 +200,13 @@ class AICopilotPanel(QDockWidget):
 
         self.setWidget(container)
 
-        # 信号连接
+        # Signal connections
         self.btn_attach.clicked.connect(self._on_attach)
         self.btn_send.clicked.connect(self._on_send)
         self.btn_clear.clicked.connect(self._on_clear)
 ```
 
-### 键盘快捷键（Ctrl+Enter 发送）
+### Keyboard Shortcut (Ctrl+Enter to Send)
 
 ```python
 def keyPressEvent(self, event):
@@ -220,25 +219,25 @@ def keyPressEvent(self, event):
 
 ---
 
-## 七、文件附加功能
+## VII. File Attachment Feature
 
-### 7.1 实现原理
+### 7.1 Implementation Principle
 
-用户点击 **Attach File** 后，选择的文件内容被读入内存，Send 时注入到 system prompt 末尾：
+After the user clicks **Attach File**, the content of the selected file is read into memory and injected at the end of the system prompt when Send is pressed:
 
 ```
 --- Attached file: nozzle_spec.md ---
 ```markdown
-# 喷管参数规格
+# Nozzle Parameter Specification
 ...
 ```
 ```
 
-### 7.2 FileBadge 组件（文件徽章）
+### 7.2 FileBadge Component (File Badge)
 
 ```python
 class FileBadge(QWidget):
-    removed = Signal(str)   # 发射文件路径
+    removed = Signal(str)   # Emits the file path
 
     def __init__(self, filepath, parent=None):
         super().__init__(parent)
@@ -258,10 +257,10 @@ class FileBadge(QWidget):
         self.setStyleSheet("background:#e8f5e9; border-radius:4px;")
 ```
 
-### 7.3 文件内容注入
+### 7.3 File Content Injection
 
 ```python
-ATTACH_CHAR_LIMIT = 12000   # 单文件字符上限
+ATTACH_CHAR_LIMIT = 12000   # Per-file character limit
 
 def _build_messages(self, user_text):
     system_content = self.system_prompt
@@ -292,27 +291,26 @@ def _on_attach(self):
             self._append_chat("System", f"Failed to read {fp}: {e}", "#888")
 ```
 
-### 7.4 支持的文件格式
+### 7.4 Supported File Formats
 
-| 格式 | 支持 | 说明 |
+| Format | Supported | Description |
 |------|------|------|
-| `.md` | ✅ | 直接读取，作为设计规格/知识文档 |
-| `.txt` | ✅ | 直接读取 |
-| `.py` | ✅ | 读取作为代码上下文（让 AI 理解现有脚本） |
-| `.pdf` | ⚠️ | 需额外安装 `pdfminer.six`（未集成） |
+| `.md` | ✅ | Read directly, used as design specification/knowledge document |
+| `.txt` | ✅ | Read directly |
+| `.py` | ✅ | Read as code context (lets the AI understand existing scripts) |
+| `.pdf` | ⚠️ | Requires additional installation of `pdfminer.six` (not integrated) |
 
 ---
 
-## 八、AI 交互：ai_worker.py（QThread）
-
-### 8.1 流式输出架构
+## VIII. AI Interaction: ai_worker.py (QThread)
+### 8.1 Streaming Output Architecture
 
 ```python
 from PySide6.QtCore import QThread, Signal
 import requests, json
 
 class AIWorker(QThread):
-    token_received = Signal(str)   # 每个 token 触发一次
+    token_received = Signal(str)   # Triggered once per token
     finished       = Signal()
     error          = Signal(str)
 
@@ -363,7 +361,7 @@ class AIWorker(QThread):
         self._stop = True
 ```
 
-### 8.2 面板端接收流式输出
+### 8.2 Receiving Streaming Output on the Panel Side
 
 ```python
 def _on_send(self):
@@ -375,7 +373,7 @@ def _on_send(self):
     messages = self._build_messages(text)
 
     self._current_response = ""
-    self._append_chat("AI", "", "#1565C0")   # 先插入空气泡
+    self._append_chat("AI", "", "#1565C0")   # Insert an empty bubble first
 
     self.worker = AIWorker(messages, self.api_key, self.model, self.base_url)
     self.worker.token_received.connect(self._on_token)
@@ -385,7 +383,7 @@ def _on_send(self):
 
 def _on_token(self, token):
     self._current_response += token
-    # 实时更新最后一个气泡的内容
+    # Update the content of the last bubble in real time
     cursor = self.chat_display.textCursor()
     cursor.movePosition(QTextCursor.MoveOperation.End)
     cursor.insertText(token)
@@ -393,9 +391,9 @@ def _on_token(self, token):
     self.chat_display.ensureCursorVisible()
 ```
 
-### 8.3 代码块检测与执行按钮
+### 8.3 Code Block Detection and Run Button
 
-AI 返回完毕后，扫描 ` ```python ... ``` ` 代码块，注入执行按钮：
+After the AI finishes responding, scan for ` ```python ... ``` ` code blocks and inject a run button:
 
 ```python
 import re
@@ -403,10 +401,10 @@ import re
 CODE_PATTERN = re.compile(r"```python\s*(.*?)```", re.DOTALL)
 
 def _on_finished(self):
-    # 记录历史
+    # Record history
     self.history.append({"role": "assistant", "content": self._current_response})
 
-    # 检测代码块
+    # Detect code blocks
     for match in CODE_PATTERN.finditer(self._current_response):
         code = match.group(1).strip()
         self._inject_run_button(code)
@@ -414,7 +412,7 @@ def _on_finished(self):
 def _inject_run_button(self, code):
     btn = QPushButton("▶ Run in FreeCAD")
     btn.clicked.connect(lambda: self._execute_code(code))
-    # 插入到聊天显示区末尾（用 setWidget 的方式）
+    # Insert at the end of the chat display area (using setWidget)
     ...
 
 def _execute_code(self, code):
@@ -428,7 +426,7 @@ def _execute_code(self, code):
 
 ---
 
-## 九、System Prompt 设计
+## 9. System Prompt Design
 
 ```python
 SYSTEM_PROMPT = """You are an AI assistant specialized in FreeCAD 3D modeling.
@@ -453,7 +451,7 @@ When providing code, use ```python code blocks.
 
 ---
 
-## 十、Settings 对话框
+## 10. Settings Dialog
 
 ```python
 from PySide6.QtWidgets import QDialog, QFormLayout, QLineEdit, QDialogButtonBox
@@ -487,7 +485,7 @@ class SettingsDialog(QDialog):
         layout.addRow(btns)
 
     def accept(self):
-        # 保存到 FreeCAD 参数（跨会话持久化）
+        # Save to FreeCAD parameters (persisted across sessions)
         params = FreeCAD.ParamGet("User parameter:BaseApp/Preferences/AICopilot")
         params.SetString("ApiKey",  self.api_key_edit.text())
         params.SetString("Model",   self.model_edit.text())
@@ -495,53 +493,52 @@ class SettingsDialog(QDialog):
         super().accept()
 ```
 
-> **FreeCAD 参数持久化**：用 `FreeCAD.ParamGet()` 读写，数据存储在 `user.cfg`，重启后保留。
+> **FreeCAD parameter persistence**: Use `FreeCAD.ParamGet()` to read and write; data is stored in `user.cfg` and retained after restart.
 
 ---
 
-## 十一、模型交互功能总结
+## 11. Summary of Model Interaction Features
+### Currently Implemented Features
 
-### 当前已实现功能
-
-| 功能 | 描述 |
+| Feature | Description |
 |------|------|
-| **自然语言建模** | 输入描述，AI 生成 FreeCAD Python 代码 |
-| **流式输出** | AI 响应逐 token 显示，类 ChatGPT 效果 |
-| **代码预览** | AI 返回的代码块高亮显示 |
-| **一键执行** | 点击 ▶ Run 直接在 FreeCAD 中执行 AI 生成代码 |
-| **多轮对话** | 保留对话历史，支持追问和修改 |
-| **文件附加** | 支持 .md/.txt/.py 上下文注入（设计规格、已有脚本） |
-| **Settings** | 通过对话框配置 API Key / 模型 / Base URL |
-| **Stop** | 中断正在进行的 AI 请求 |
-| **Clear** | 清空对话历史和附加文件 |
+| **Natural language modeling** | Enter a description, AI generates FreeCAD Python code |
+| **Streaming output** | AI responses displayed token by token, ChatGPT-like effect |
+| **Code preview** | Code blocks returned by AI are highlighted |
+| **One-click execution** | Click ▶ Run to execute AI-generated code directly in FreeCAD |
+| **Multi-turn conversation** | Preserves conversation history, supports follow-up questions and modifications |
+| **File attachment** | Supports .md/.txt/.py context injection (design specs, existing scripts) |
+| **Settings** | Configure API Key / model / Base URL via dialog |
+| **Stop** | Interrupt an ongoing AI request |
+| **Clear** | Clear conversation history and attached files |
 
-### 典型工作流
+### Typical Workflow
 
 ```
-1. 打开 AI Copilot（视图 → 面板 → AI Copilot）
-2. [可选] Attach File → 选择设计规格 .md 文件
-3. 输入："根据附件中的喷管参数建模，生成 FreeCAD Python 脚本"
-4. Ctrl+Enter 发送
-5. AI 生成代码（流式输出）
-6. 点击 ▶ Run → 模型在 FreeCAD 3D 视图中出现
-7. 继续对话："修改喉径为 2.5mm 并重新生成"
+1. Open AI Copilot (View → Panels → AI Copilot)
+2. [Optional] Attach File → select design spec .md file
+3. Enter: "Model based on the nozzle parameters in the attachment, generate a FreeCAD Python script"
+4. Ctrl+Enter to send
+5. AI generates code (streaming output)
+6. Click ▶ Run → model appears in the FreeCAD 3D view
+7. Continue the conversation: "Change the throat diameter to 2.5mm and regenerate"
 ```
 
-### MD 文件作为输入的使用场景
+### Use Cases for MD Files as Input
 
-| 场景 | 文件内容 | AI 动作 |
+| Scenario | File Content | AI Action |
 |------|---------|---------|
-| 参数化建模 | 喷管几何参数表 | 生成参数化建模脚本 |
-| 代码优化 | 现有 .py 建模脚本 | 重构/增加参数 |
-| 知识辅助 | API 参考文档 | 回答 API 用法问题 |
-| 批量建模 | CSV 参数列表（转 md） | 生成批量循环脚本 |
+| Parametric modeling | Nozzle geometry parameter table | Generate parametric modeling script |
+| Code optimization | Existing .py modeling script | Refactor/add parameters |
+| Knowledge assistance | API reference documentation | Answer API usage questions |
+| Batch modeling | CSV parameter list (converted to md) | Generate batch loop script |
 
 ---
 
-## 十二、安装与部署
+## 12. Installation and Deployment
 
 ```powershell
-# 一键安装（覆盖式更新）
+# One-click install (overwrite update)
 $src = "C:\Users\c_wyk\WorkBuddy\20260327161801\FreeCAD-AI-Copilot"
 $dst = "$env:APPDATA\FreeCAD\Mod\FreeCAD-AI-Copilot"
 if (Test-Path $dst) { Remove-Item $dst -Recurse -Force }
@@ -550,19 +547,19 @@ Write-Host "Installed. Restart FreeCAD."
 ```
 
 ```powershell
-# 诊断脚本（在 FreeCAD Python Console 执行）
+# Diagnostic script (execute in FreeCAD Python Console)
 exec(open(r"C:\Users\c_wyk\AppData\Roaming\FreeCAD\Mod\FreeCAD-AI-Copilot\diagnose.py", encoding="utf-8").read())
 ```
 
 ---
 
-## 十三、常见问题与解决方案
+## 13. Common Issues and Solutions
 
-| 问题 | 原因 | 解决方案 |
+| Issue | Cause | Solution |
 |------|------|---------|
-| `ImportError: No module named PySide2` | FreeCAD 1.1 改用 PySide6 | 全部改为 `from PySide6 import ...` |
-| `AttributeError: module 'Qt' has no attribute 'RightDockWidgetArea'` | Qt6 枚举路径变更 | 改用 `Qt.DockWidgetArea.RightDockWidgetArea` |
-| `NameError: name '__file__' is not defined` | `exec()` 上下文无 `__file__` | 用 `__spec__.origin` 或硬编码路径 |
-| `UnicodeDecodeError: 'gbk' codec can't decode` | .py 文件含中文，Windows GBK 读取 | 加 `# -*- coding: utf-8 -*-` 声明，或改用英文注释 |
-| 面板不在菜单里 | Workbench 未正确注册 | 检查 `InitGui.py`，重启 FreeCAD |
-| API 请求超时 | 网络问题或 Base URL 错误 | 检查 Settings 中 Base URL，确认 API Key 有效 |
+| `ImportError: No module named PySide2` | FreeCAD 1.1 switched to PySide6 | Change all to `from PySide6 import ...` |
+| `AttributeError: module 'Qt' has no attribute 'RightDockWidgetArea'` | Qt6 enum path changed | Change to `Qt.DockWidgetArea.RightDockWidgetArea` |
+| `NameError: name '__file__' is not defined` | `exec()` context has no `__file__` | Use `__spec__.origin` or hardcode the path |
+| `UnicodeDecodeError: 'gbk' codec can't decode` | .py file contains Chinese, Windows GBK reading | Add `# -*- coding: utf-8 -*-` declaration, or switch to English comments |
+| Panel not in menu | Workbench not registered correctly | Check `InitGui.py`, restart FreeCAD |
+| API request timeout | Network issue or wrong Base URL | Check Base URL in Settings, confirm API Key is valid |

@@ -1,44 +1,44 @@
-# 创建自定义参数化对象
+# Creating Custom Parametric Objects
 
-> 来源：FreeCAD 官方手册 python_scripting/creating_parametric_objects.md
+> Source: FreeCAD official manual python_scripting/creating_parametric_objects.md
 
-## 概述
+## Overview
 
-`Part::FeaturePython` 是创建自定义参数化对象的标准基类。通过给它绑定一个 Python 代理类（Proxy），可以：
+`Part::FeaturePython` is the standard base class for creating custom parametric objects. By binding a Python proxy class (Proxy) to it, you can:
 
-- 定义自定义属性
-- 控制几何生成逻辑（`execute` 方法）
-- 自定义 3D 视图外观（ViewProvider）
-- 实现序列化/反序列化（保存/加载 `.FCStd`）
+- Define custom properties
+- Control geometry generation logic (the `execute` method)
+- Customize the 3D view appearance (ViewProvider)
+- Implement serialization/deserialization (saving/loading `.FCStd`)
 
 ---
 
-## 最小可用模板
+## Minimal Working Template
 
 ```python
 import FreeCAD, Part
 
 class MyFeature:
-    """自定义参数化对象代理类"""
+    """Custom parametric object proxy class"""
     
     def __init__(self, obj):
-        """初始化：添加属性，绑定代理"""
-        obj.Proxy = self  # 关键：绑定代理
+        """Initialization: add properties, bind proxy"""
+        obj.Proxy = self  # Key: bind the proxy
         
-        # 添加自定义属性（类型, 名称, 分组, 工具提示）
-        obj.addProperty("App::PropertyLength", "Length", "Dimensions", "长度")
-        obj.addProperty("App::PropertyLength", "Width",  "Dimensions", "宽度")
+        # Add custom properties (type, name, group, tooltip)
+        obj.addProperty("App::PropertyLength", "Length", "Dimensions", "Length")
+        obj.addProperty("App::PropertyLength", "Width",  "Dimensions", "Width")
         
-        # 设置默认值
+        # Set default values
         obj.Length = 50
         obj.Width  = 30
     
     def execute(self, obj):
-        """每次属性变化或调用 recompute() 时执行，生成几何"""
+        """Executed on every property change or recompute() call, generates geometry"""
         if obj.Length == 0 or obj.Width == 0:
-            return  # 防止零值错误
+            return  # Prevent zero-value errors
         
-        # 生成几何（此处示例为平面矩形）
+        # Generate geometry (here the example is a planar rectangle)
         v1 = FreeCAD.Vector(0, 0, 0)
         v2 = FreeCAD.Vector(float(obj.Length), 0, 0)
         v3 = FreeCAD.Vector(float(obj.Length), float(obj.Width), 0)
@@ -55,21 +55,21 @@ class MyFeature:
         obj.Shape = face
     
     def onChanged(self, obj, prop):
-        """属性值发生变化时调用（可选）"""
-        FreeCAD.Console.PrintMessage(f"属性 {prop} 已更改\n")
+        """Called when a property value changes (optional)"""
+        FreeCAD.Console.PrintMessage(f"Property {prop} has changed\n")
 
 
 def makeMyFeature():
-    """工厂函数：创建并返回自定义对象"""
+    """Factory function: creates and returns the custom object"""
     doc = FreeCAD.ActiveDocument or FreeCAD.newDocument()
     obj = doc.addObject("Part::FeaturePython", "MyFeature")
     MyFeature(obj)
-    obj.ViewObject.Proxy = 0  # 使用默认视图（无自定义 ViewProvider）
+    obj.ViewObject.Proxy = 0  # Use the default view (no custom ViewProvider)
     doc.recompute()
     return obj
 
 
-# 使用
+# Usage
 new_obj = makeMyFeature()
 new_obj.Length = 100
 new_obj.Width = 60
@@ -78,7 +78,7 @@ FreeCAD.ActiveDocument.recompute()
 
 ---
 
-## 完整的参数化矩形（含 ViewProvider）
+## Complete Parametric Rectangle (with ViewProvider)
 
 ```python
 import FreeCAD, Part
@@ -86,8 +86,8 @@ import FreeCAD, Part
 class ParametricRectangle:
     def __init__(self, obj):
         obj.Proxy = self
-        obj.addProperty("App::PropertyFloat", "Length", "Rectangle", "矩形长度（mm）")
-        obj.addProperty("App::PropertyFloat", "Width",  "Rectangle", "矩形宽度（mm）")
+        obj.addProperty("App::PropertyFloat", "Length", "Rectangle", "Rectangle length (mm)")
+        obj.addProperty("App::PropertyFloat", "Width",  "Rectangle", "Rectangle width (mm)")
         obj.Length = 100.0
         obj.Width  = 60.0
 
@@ -113,29 +113,29 @@ class ParametricRectangle:
         obj.Shape = face
 
     def onChanged(self, obj, prop):
-        pass  # 可在此处理属性变化逻辑
+        pass  # Property change logic can be handled here
 
     def __getstate__(self):
-        """序列化时调用（保存文件）"""
+        """Called during serialization (saving the file)"""
         return None
 
     def __setstate__(self, state):
-        """反序列化时调用（加载文件）"""
+        """Called during deserialization (loading the file)"""
         return None
 
 
 class RectangleViewProvider:
-    """自定义 3D 视图行为"""
+    """Custom 3D view behavior"""
     
     def __init__(self, vobj):
         vobj.Proxy = self
     
     def attach(self, vobj):
-        """绑定视图对象"""
+        """Bind the view object"""
         self.Object = vobj.Object
     
     def updateData(self, obj, prop):
-        """数据对象的属性变化时通知视图"""
+        """Notify the view when a property of the data object changes"""
         pass
     
     def getDefaultDisplayMode(self):
@@ -148,7 +148,7 @@ class RectangleViewProvider:
         pass
     
     def getIcon(self):
-        """返回图标（可以是路径或 XPM 字符串）"""
+        """Return the icon (can be a path or an XPM string)"""
         return ""
     
     def __getstate__(self):
@@ -170,60 +170,59 @@ def createRectangle():
 
 ---
 
-## 常用属性类型速查
+## Common Property Types Quick Reference
 
 ```python
-obj.addProperty("App::PropertyFloat",        "Value",    "Group", "浮点数")
-obj.addProperty("App::PropertyInteger",       "Count",    "Group", "整数")
-obj.addProperty("App::PropertyLength",        "Length",   "Group", "长度（mm，自动单位转换）")
-obj.addProperty("App::PropertyAngle",         "Angle",    "Group", "角度（度）")
-obj.addProperty("App::PropertyString",        "Name",     "Group", "字符串")
-obj.addProperty("App::PropertyBool",          "Flag",     "Group", "布尔值")
-obj.addProperty("App::PropertyVector",        "Direction","Group", "三维向量")
-obj.addProperty("App::PropertyLink",          "Source",   "Group", "引用另一对象")
-obj.addProperty("App::PropertyLinkList",      "Sources",  "Group", "引用对象列表")
-obj.addProperty("App::PropertyEnumeration",   "Mode",     "Group", "枚举值")
-obj.addProperty("App::PropertyFile",          "FilePath", "Group", "文件路径")
-obj.addProperty("App::PropertyFileIncluded",  "DataFile", "Group", "包含文件")
-obj.addProperty("App::PropertyPath",          "DirPath",  "Group", "目录路径")
+obj.addProperty("App::PropertyFloat",        "Value",    "Group", "Float")
+obj.addProperty("App::PropertyInteger",       "Count",    "Group", "Integer")
+obj.addProperty("App::PropertyLength",        "Length",   "Group", "Length (mm, automatic unit conversion)")
+obj.addProperty("App::PropertyAngle",         "Angle",    "Group", "Angle (degrees)")
+obj.addProperty("App::PropertyString",        "Name",     "Group", "String")
+obj.addProperty("App::PropertyBool",          "Flag",     "Group", "Boolean")
+obj.addProperty("App::PropertyVector",        "Direction","Group", "3D vector")
+obj.addProperty("App::PropertyLink",          "Source",   "Group", "Reference to another object")
+obj.addProperty("App::PropertyLinkList",      "Sources",  "Group", "List of referenced objects")
+obj.addProperty("App::PropertyEnumeration",   "Mode",     "Group", "Enumeration value")
+obj.addProperty("App::PropertyFile",          "FilePath", "Group", "File path")
+obj.addProperty("App::PropertyFileIncluded",  "DataFile", "Group", "Included file")
+obj.addProperty("App::PropertyPath",          "DirPath",  "Group", "Directory path")
 
-# 枚举设置方式
-obj.Mode = ["A", "B", "C"]  # 先设置选项列表
-obj.Mode = "A"               # 再设置当前值
+# How to set an enumeration
+obj.Mode = ["A", "B", "C"]  # First set the list of options
+obj.Mode = "A"               # Then set the current value
 ```
 
 ---
+## Saving and Loading Custom Objects
 
-## 保存与加载自定义对象
+When a file contains `FeaturePython` objects, FreeCAD needs to be able to find the corresponding Python class when loading.
 
-当文件包含 `FeaturePython` 对象时，FreeCAD 在加载时需要能找到对应的 Python 类。
+**Methods to ensure the class can be loaded**:
 
-**确保类可被加载的方法**：
-
-1. **保存为宏文件**，并在 FreeCAD 启动时自动加载：
+1. **Save as a macro file** and load it automatically when FreeCAD starts:
    ```python
-   # 在 FreeCAD 偏好设置中设置：Edit → Preferences → General → Macro
-   # 或将模块放到 FreeCAD 模块目录
+   # Set in FreeCAD preferences: Edit → Preferences → General → Macro
+   # Or place the module in the FreeCAD modules directory
    ```
 
-2. **作为 Addon/Workbench**，FreeCAD 启动时自动导入
+2. **As an Addon/Workbench**, automatically imported when FreeCAD starts
 
-3. **在 `__getstate__`/`__setstate__` 中实现持久化**（传递必要数据）
+3. **Implement persistence in `__getstate__`/`__setstate__`** (pass the necessary data)
 
 ```python
 class MyFeature:
     def __getstate__(self):
-        # 返回需要保存的额外数据（可序列化的 Python 对象）
+        # Return the extra data to be saved (serializable Python objects)
         return {"version": 1}
     
     def __setstate__(self, state):
-        # 从保存的数据恢复状态
+        # Restore state from the saved data
         pass
 ```
 
 ---
 
-## 实体参数化对象（3D Solid）
+## Solid Parametric Object (3D Solid)
 
 ```python
 import FreeCAD, Part
@@ -231,8 +230,8 @@ import FreeCAD, Part
 class ParametricCylinder:
     def __init__(self, obj):
         obj.Proxy = self
-        obj.addProperty("App::PropertyLength", "Radius", "Cylinder", "半径")
-        obj.addProperty("App::PropertyLength", "Height", "Cylinder", "高度")
+        obj.addProperty("App::PropertyLength", "Radius", "Cylinder", "Radius")
+        obj.addProperty("App::PropertyLength", "Height", "Cylinder", "Height")
         obj.Radius = 10.0
         obj.Height = 20.0
 
@@ -241,10 +240,10 @@ class ParametricCylinder:
         if float(obj.Radius) <= 0 or float(obj.Height) <= 0:
             return
         
-        # 创建实体圆柱
+        # Create a solid cylinder
         shape = Part.makeCylinder(float(obj.Radius), float(obj.Height))
         
-        # 应用 Placement
+        # Apply Placement
         shape.Placement = obj.Placement
         obj.Shape = shape
     
@@ -257,7 +256,7 @@ class ParametricCylinder:
 
 ---
 
-## 依赖其他对象的参数化对象
+## Parametric Object That Depends on Other Objects
 
 ```python
 import FreeCAD, Part
@@ -265,9 +264,9 @@ import FreeCAD, Part
 class DependentFeature:
     def __init__(self, obj):
         obj.Proxy = self
-        # 链接到另一个对象
-        obj.addProperty("App::PropertyLink", "BaseShape", "Input", "基础形状")
-        obj.addProperty("App::PropertyLength", "Offset", "Settings", "偏移量")
+        # Link to another object
+        obj.addProperty("App::PropertyLink", "BaseShape", "Input", "Base shape")
+        obj.addProperty("App::PropertyLength", "Offset", "Settings", "Offset")
         obj.Offset = 5.0
 
     def execute(self, obj):
@@ -278,19 +277,19 @@ class DependentFeature:
             return
         
         base = obj.BaseShape.Shape
-        # 对基础形状进行偏移
+        # Offset the base shape
         try:
             offset_shape = base.makeOffsetShape(float(obj.Offset), 1e-7)
             obj.Shape = offset_shape
         except Exception as e:
-            FreeCAD.Console.PrintError(f"偏移失败: {e}\n")
+            FreeCAD.Console.PrintError(f"Offset failed: {e}\n")
 ```
 
 ---
 
-## 扩展阅读
+## Further Reading
 
-- Scripted objects 详解：https://wiki.freecad.org/Scripted_objects
-- FeaturePython 属性类型：https://wiki.freecad.org/FeaturePython_Custom_Properties
-- ViewProvider 开发：https://wiki.freecad.org/Viewprovider
-- Addon 开发指南：https://wiki.freecad.org/Workbench_creation
+- Scripted objects in detail: https://wiki.freecad.org/Scripted_objects
+- FeaturePython property types: https://wiki.freecad.org/FeaturePython_Custom_Properties
+- ViewProvider development: https://wiki.freecad.org/Viewprovider
+- Addon development guide: https://wiki.freecad.org/Workbench_creation
